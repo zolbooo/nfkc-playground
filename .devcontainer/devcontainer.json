@@ -1,9 +1,17 @@
 {
   "name": "Node + pnpm + Codex",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
-  "postCreateCommand": "npm install -g pnpm@latest @openai/codex && pnpm -v && codex --version",
+  "postCreateCommand": "npm install -g pnpm@latest @openai/codex || true; pnpm -v || true; if command -v codex >/dev/null 2>&1; then codex --version; else echo \"codex CLI not found in PATH\"; fi",
   "mounts": [
     "source=${localEnv:HOME}/.codex,target=/home/node/.codex,type=bind,consistency=cached"
+  ],
+  "containerEnv": {
+    "HOST": "0.0.0.0",
+    "PORT": "5173"
+  },
+  "runArgs": [
+    "--publish",
+    "5173:5173"
   ],
   "customizations": {
     "vscode": {
@@ -13,5 +21,7 @@
       ]
     }
   },
-  "forwardPorts": []
+  "forwardPorts": [
+    5173
+  ]
 }
