@@ -4,7 +4,7 @@
   font-weight: 400;
 
   color: #f8fafc;
-  background-color: #101828;
+  background-color: #0b0d13;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -19,7 +19,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at 12% 10%, #1e3a8a, transparent 45%),
-    radial-gradient(circle at 88% 88%, #0f766e, transparent 40%),
-    linear-gradient(140deg, #0f172a, #020617 45%, #111827);
+  background: #0b0d13;
+}
+
+#root {
+  min-height: 100vh;
 }
