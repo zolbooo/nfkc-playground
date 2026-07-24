@@ -14,6 +14,11 @@ export interface BuildProgress {
   percent: number;
 }
 
+/**
+ * Maps normalized values to source code points whose NFKC form differs from
+ * their original scalar. Identity mappings are implicit and are restored by
+ * `buildMatches`, rather than being stored for every Unicode scalar.
+ */
 export type NfkcIndex = Map<string, number[]>;
 
 const MAX_CODEPOINT = 0x110000;
@@ -56,7 +61,7 @@ function resolveName(codePoint: number): string {
 
 export async function buildNfkcIndex(
   onProgress?: (progress: BuildProgress) => void,
-  chunkSize = 5000,
+  chunkSize = 20_000,
 ): Promise<NfkcIndex> {
   const index: NfkcIndex = new Map();
 
@@ -71,11 +76,16 @@ export async function buildNfkcIndex(
 
       const symbol = String.fromCodePoint(cp);
       const normalized = symbol.normalize('NFKC');
-      const bucket = index.get(normalized);
-      if (bucket) {
-        bucket.push(cp);
-      } else {
-        index.set(normalized, [cp]);
+      // Nearly all Unicode scalars are already NFKC-normalized. Keeping
+      // those identity mappings would create more than a million one-item
+      // arrays, even though a lookup can infer the input scalar itself.
+      if (normalized !== symbol) {
+        const bucket = index.get(normalized);
+        if (bucket) {
+          bucket.push(cp);
+        } else {
+          index.set(normalized, [cp]);
+        }
       }
     }
 
@@ -103,7 +113,17 @@ export function buildMatches(
 
   const normalized = scalar.normalize('NFKC');
   const selfCodePoint = scalar.codePointAt(0) as number;
-  const codePoints = index.get(normalized) ?? [];
+  const equivalentCodePoints = index.get(normalized) ?? [];
+  const normalizedCodePoint = normalized.codePointAt(0);
+  // When the normalized value is one scalar, its identity mapping is implicit
+  // in the sparse index and must be restored for the result set.
+  const hasImplicitIdentity =
+    normalizedCodePoint !== undefined &&
+    (normalizedCodePoint < SURROGATE_START || normalizedCodePoint > SURROGATE_END) &&
+    String.fromCodePoint(normalizedCodePoint) === normalized;
+  const codePoints = hasImplicitIdentity
+    ? [normalizedCodePoint, ...equivalentCodePoints]
+    : equivalentCodePoints;
 
   const matches = codePoints
     .map((codePoint) => ({
